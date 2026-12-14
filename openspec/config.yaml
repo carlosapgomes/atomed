@@ -1,0 +1,10 @@
+schema: spec-driven
+
+context: |
+  Escrever todos os artefatos OpenSpec em português (pt-BR).
+  Stack: Python 3.13+, Django 5.2 LTS + Django Ninja + PostgreSQL central (psycopg 3) + openpyxl; Frontend PWA em React 19 + TypeScript + Vite + Tailwind CSS + vite-plugin-pwa + Dexie.js (build estático servido via WhiteNoise pelo mesmo container Django).
+  Autenticação: AD/Kerberos (minikerberos==0.4.9) com username string normalizada (strip/lower) SEM validador de CPF (aceita CPF e nome.sobrenome); superusuário local permanente sem ad_upn; sem rotas de troca de senha no app ou Admin.
+  Domínio: sem valores monetários (sem reimbursement_value) e sem fechamento de competência (edição/lançamento retroativo liberados). Médico pode lançar para si ou outro cirurgião; auxiliar aceita médico cadastrado ou texto livre.
+  Offline-First e LGPD: fila Outbox no IndexedDB com client_uuid (UUID v4) idempotente; nunca baixar a base inteira de pacientes (apenas pacientes recentes do médico; logout limpa IndexedDB).
+  Infraestrutura: padrão infra-single-db (database/role/rede próprios app_atomed/hospital_db_atomed, ingress hospital_ingress_atomed via Caddy + Cloudflare Tunnel).
+  Identidade visual: Verde-Petróleo Clínico (#0F766E), modo claro padrão + modo escuro.
