@@ -24,12 +24,17 @@ O **AtoMed** é um sistema institucional médico (PWA Offline-First + backend Dj
 | --- | --- |
 | `AGENTS.md` | Stack, quality gates, invariantes de código e workflow OpenSpec |
 | `docs/adr/` (`ADR-0001` a `ADR-0004`) | Decisões arquiteturais duradouras e rationale |
-| `openspec/specs/` e `openspec/changes/` | Contratos vigentes e changes em andamento |
-| `/projects/dev/assistdoc` (somente-leitura) | Referência de domínio e layout `.xlsx` |
-| `/projects/dev/hmd` (somente-leitura) | Referência de Kerberos (`minikerberos`), admin local e padrões Django |
-| `/projects/dev/infra-single-db` (somente-leitura) | Referência de segregação PostgreSQL central, redes e Caddy/Cloudflared |
+| `openspec/specs/` (`project-bootstrap`, `kerberos-auth`, `admin-catalog`) | Comportamento canônico vigente do produto |
+| `openspec/changes/` | Changes ativas e `archive/` (histórico) |
+| `/projects/dev/assistdoc`, `/projects/dev/hmd`, `/projects/dev/infra-single-db` | Referências somente-leitura |
 
-## 3. Invariantes e regras não-negociáveis
+## 3. Mapa de módulos implementados
+
+- `config/` — `settings/{base,dev,prod,test}.py` (`America/Bahia`, `pt-br`, fail-closed em `prod.py`, proxy TLS Cloudflare/Caddy), `admin.py` (`AtoMedAdminSite` `#0F766E`, anti-lockout no `/admin`, remoção de rotas de troca de senha), `views.py::healthz`, `urls.py`.
+- `apps/accounts/` — `User` (`username` normalizado sem validador de CPF, `ad_upn`, CRM, especialidade, `account_status`), `kerberos.py` (`minikerberos==0.4.9`, `KERBEROS_CLIENT_FACTORY`, retry TCP em erro 52, failover restrito a transporte), `backends.py` (`KerberosBackend`, `LocalAccountBackend`), `ratelimit.py` (anti-lockout por `username` e `IP+username`), `admin.py` (`UserAdmin` sem troca de senha), comandos `ad_check` e `seed_admin`.
+- `apps/procedures/` — `ProcedureType` (`name`, `short_name`, `code`, `description`, `is_active`, sem `reimbursement_value`) registrado no `AtoMedAdminSite`.
+
+## 4. Invariantes e regras não-negociáveis
 
 - **Identidade visual (Verde-Petróleo Clínico):**
   - Nome `AtoMed`, `short_name: "AtoMed"`, sigla do ícone `AM`.
@@ -55,11 +60,10 @@ O **AtoMed** é um sistema institucional médico (PWA Offline-First + backend Dj
 - **Infraestrutura (`infra-single-db`):**
   - Database, role e rede exclusivos no cluster central `hospital-postgres` (`app_atomed`, `hospital_db_atomed`), ingress isolado (`hospital_ingress_atomed`), egress restrito ao alcance dos DCs Kerberos.
 
-## 4. Estado atual e roadmap planejado
+## 5. Estado atual e roadmap
 
-- **Estado atual:** Fase 1 (fundação documental e ADRs) concluída; repositório sem código de aplicação ainda.
-- **Roadmap de changes OpenSpec:**
-  1. **Change 1 — Bootstrap + Autenticação Kerberos AD + Admin:** estrutura Django 5.2/`uv`, `User` (`ad_upn`, CRM, especialidade), `KerberosBackend` + `LocalAccountBackend`, anti-lockout, remoção de troca de senha, Django Admin com `User` e `ProcedureType`.
-  2. **Change 2 — Domínio de Procedimentos + API Django Ninja + Sync Idempotente:** models `Patient` e `Procedure`, endpoints REST + `/api/sync/procedures/` com `client_uuid`.
-  3. **Change 3 — PWA Offline-First (React + Vite + Tailwind + Dexie):** login, cache local, formulário rápido, Outbox com badge de status, edição retroativa e tema Verde-Petróleo Clínico.
-  4. **Change 4 — Relatórios Excel (`.xlsx`) + Empacotamento Produção:** exportação individual/gerencial (`openpyxl`), integração de build estático no Django/WhiteNoise e `docker-compose.prod.yml` aderente ao `infra-single-db`.
+- **Estado atual:** `bootstrap-auth-admin` (Change 1) implementada e arquivada (`66` testes passando, `3` specs vigentes em `openspec/specs/`).
+- **Próximas changes planejadas:**
+  - **Change 2 (`procedures-api-sync`):** Domínio de Procedimentos (`Patient`, `Procedure`) + API Django Ninja (`/api/auth/*`, `/api/bootstrap`, `/api/patients/search`, `/api/procedures`, `/api/sync/procedures`).
+  - **Change 3:** PWA Offline-First (React + Vite + Tailwind + Dexie + Tema Verde-Petróleo Clínico).
+  - **Change 4:** Relatórios Excel (`.xlsx`) + Empacotamento Produção (`infra-single-db`).
