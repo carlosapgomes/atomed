@@ -1,0 +1,55 @@
+[project]
+name = "atomed"
+version = "0.1.0"
+description = "Sistema institucional médico para registro de procedimentos e exportação de relatórios."
+requires-python = ">=3.13,<3.15"
+dependencies = [
+    "dj-database-url",
+    "django>=5.2,<6",
+    "django-ninja",
+    "gunicorn",
+    "minikerberos==0.4.9",
+    "psycopg[binary]",
+    "python-dotenv",
+    "whitenoise",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs",
+    "mypy",
+    "pytest",
+    "pytest-django",
+    "ruff",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["**/migrations/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "TID251"]
+
+[tool.ruff.lint.per-file-ignores]
+"config/settings/*.py" = ["F403", "F405"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.date.today".msg = "Use django.utils.timezone.localdate() em vez de datetime.date.today()."
+"datetime.datetime.utcnow".msg = "Use django.utils.timezone.now() em vez de datetime.datetime.utcnow()."
+"django.contrib.auth.views.PasswordChangeView".msg = "Troca de senha é proibida no AtoMed."
+"django.contrib.auth.forms.PasswordChangeForm".msg = "Troca de senha é proibida no AtoMed."
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["^.*/migrations/.*$"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["."]
+python_files = ["tests.py", "test_*.py", "*_tests.py"]

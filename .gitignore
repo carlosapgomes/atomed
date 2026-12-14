@@ -1,0 +1,40 @@
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Segredos locais
+secrets/
+
+# Python / Django
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+db.sqlite3
+media/
+staticfiles/
+
+# Frontend / builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Temporários
+temp/
+tmp/
+
+# Sistema / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
+
+# Runtime de agentes
+.pi/subagents/

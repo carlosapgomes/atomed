@@ -2,7 +2,7 @@
 
 ## 1. Slices verticais de implementação
 
-- [ ] S1 — Bootstrap do projeto Django, settings por ambiente, proxy TLS e `/healthz`
+- [x] S1 — Bootstrap do projeto Django, settings por ambiente, proxy TLS e `/healthz`
   Contract: slices/slice-001-bootstrap-django-healthz.md
 - [ ] S2 — Modelo `User` (`username` livre), `KerberosBackend`, `LocalAccountBackend`, anti-lockout e comandos `ad_check`/`seed_admin`
   Contract: slices/slice-002-user-kerberos-local-auth.md
