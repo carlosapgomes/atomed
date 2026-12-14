@@ -68,8 +68,7 @@ class User(AbstractUser):
         self._normalize_fields()
 
     def save(self, *args: Any, **kwargs: Any) -> None:
-        if self.username:
-            self.username = self.username.strip().lower()
+        self._normalize_fields()
         super().save(*args, **kwargs)
 
     @property

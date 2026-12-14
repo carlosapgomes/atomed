@@ -84,3 +84,12 @@ def test_blank_ad_upn_normalizes_to_none_allowing_multiple_local_users() -> None
 
     assert first.ad_upn is None
     assert second.ad_upn is None
+
+
+@pytest.mark.django_db
+def test_save_without_full_clean_normalizes_blank_ad_upn_to_none() -> None:
+    first = User.objects.create(username="local1", ad_upn="")
+    second = User.objects.create(username="local2", ad_upn="   ")
+
+    assert first.ad_upn is None
+    assert second.ad_upn is None
