@@ -6,5 +6,5 @@
   Contract: slices/slice-001-bootstrap-django-healthz.md
 - [x] S2 — Modelo `User` (`username` livre), `KerberosBackend`, `LocalAccountBackend`, anti-lockout e comandos `ad_check`/`seed_admin`
   Contract: slices/slice-002-user-kerberos-local-auth.md
-- [ ] S3 — `AtoMedAdminSite` (`#0F766E`), bloqueio de troca de senha, `UserAdmin` e catálogo `ProcedureType` sem valores monetários
+- [x] S3 — `AtoMedAdminSite` (`#0F766E`), bloqueio de troca de senha, `UserAdmin` e catálogo `ProcedureType` sem valores monetários
   Contract: slices/slice-003-admin-site-no-password-change-catalog.md

@@ -1,0 +1,70 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  html[data-theme="light"],
+  :root {
+    --primary: #0F766E;
+    --secondary: #0F766E;
+    --accent: #CCFBF1;
+    --primary-fg: #FFFFFF;
+    --header-color: #CCFBF1;
+    --header-branding-color: #FFFFFF;
+    --header-bg: #0F766E;
+    --header-link-color: #FFFFFF;
+    --breadcrumbs-fg: #CCFBF1;
+    --breadcrumbs-link-fg: #FFFFFF;
+    --breadcrumbs-bg: #115E59;
+    --link-fg: #0F766E;
+    --link-hover-color: #115E59;
+    --link-selected-fg: #115E59;
+    --button-bg: #0F766E;
+    --button-hover-bg: #115E59;
+    --default-button-bg: #0F766E;
+    --default-button-hover-bg: #115E59;
+    --selected-row: #F0FDFA;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary: #0F766E;
+      --secondary: #0F766E;
+      --header-bg: #0F766E;
+      --breadcrumbs-bg: #115E59;
+      --button-bg: #0F766E;
+      --button-hover-bg: #115E59;
+      --default-button-bg: #0D9488;
+      --default-button-hover-bg: #115E59;
+      --link-fg: #2DD4BF;
+      --link-hover-color: #5EEAD4;
+      --link-selected-fg: #2DD4BF;
+    }
+  }
+
+  html[data-theme="dark"] {
+    --primary: #0F766E;
+    --secondary: #0F766E;
+    --header-bg: #0F766E;
+    --breadcrumbs-bg: #115E59;
+    --button-bg: #0F766E;
+    --button-hover-bg: #115E59;
+    --default-button-bg: #0D9488;
+    --default-button-hover-bg: #115E59;
+    --link-fg: #2DD4BF;
+    --link-hover-color: #5EEAD4;
+    --link-selected-fg: #2DD4BF;
+  }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:_('Django administration') }}</a></div>
+{% if user.is_anonymous %}
+  {% include "admin/color_theme_toggle.html" %}
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
