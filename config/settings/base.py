@@ -20,7 +20,29 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "apps.accounts",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
+
+AUTHENTICATION_BACKENDS = [
+    "apps.accounts.backends.KerberosBackend",
+    "apps.accounts.backends.LocalAccountBackend",
+]
+
+AD_DCS = _split_csv_env("AD_DCS")
+AD_KDC_TIMEOUT = int(os.environ.get("AD_KDC_TIMEOUT", "3"))
+KERBEROS_CLIENT_FACTORY = "apps.accounts.kerberos.validate_password"
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+    },
+}
+LOGIN_ATTEMPTS_LIMIT = int(os.environ.get("LOGIN_ATTEMPTS_LIMIT", "5"))
+LOGIN_ATTEMPTS_WINDOW_SECONDS = int(os.environ.get("LOGIN_ATTEMPTS_WINDOW_SECONDS", "900"))
+LOGIN_LOCKOUT_SECONDS = int(os.environ.get("LOGIN_LOCKOUT_SECONDS", "900"))
+TRUSTED_PROXY_HEADER = os.environ.get("TRUSTED_PROXY_HEADER", "HTTP_CF_CONNECTING_IP")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

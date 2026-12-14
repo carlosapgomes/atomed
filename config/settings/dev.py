@@ -26,3 +26,10 @@ else:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+
+AD_DCS = _split_csv_env("AD_DCS")
+AD_KDC_TIMEOUT = int(os.environ.get("AD_KDC_TIMEOUT", "3"))
+LOGIN_ATTEMPTS_LIMIT = int(os.environ.get("LOGIN_ATTEMPTS_LIMIT", "5"))
+LOGIN_ATTEMPTS_WINDOW_SECONDS = int(os.environ.get("LOGIN_ATTEMPTS_WINDOW_SECONDS", "900"))
+LOGIN_LOCKOUT_SECONDS = int(os.environ.get("LOGIN_LOCKOUT_SECONDS", "900"))
+TRUSTED_PROXY_HEADER = os.environ.get("TRUSTED_PROXY_HEADER", "HTTP_CF_CONNECTING_IP")
