@@ -12,7 +12,12 @@ from apps.procedures.models import Patient, Procedure, ProcedureType
 BAHIA_TZ = ZoneInfo("America/Bahia")
 
 
-def _create_doctor(username: str, *, is_staff: bool = False) -> User:
+def _create_doctor(
+    username: str,
+    *,
+    is_staff: bool = False,
+    is_team_lead: bool = False,
+) -> User:
     return User.objects.create_user(
         username=username,
         ad_upn=f"{username}@hospital.local",
@@ -21,6 +26,7 @@ def _create_doctor(username: str, *, is_staff: bool = False) -> User:
         professional_registration_number=f"CRM-{username}",
         department="Cirurgia",
         is_staff=is_staff,
+        is_team_lead=is_team_lead,
     )
 
 
@@ -138,3 +144,51 @@ def test_reports_endpoint_rejects_invalid_month_param() -> None:
 
     assert client.get("/api/reports/procedures.xlsx?month=2026-13").status_code == 400
     assert client.get("/api/reports/procedures.xlsx?month=invalid").status_code == 400
+
+
+@pytest.mark.django_db
+def test_reports_endpoint_allows_team_lead_scope_all_and_isolates_scope_mine() -> None:
+    doc_a = _create_doctor("dr.alfa")
+    doc_b = _create_doctor("dr.beta")
+    team_lead = _create_doctor("dr.chefe", is_team_lead=True, is_staff=False)
+
+    proc_type = ProcedureType.objects.create(
+        name="Colecistectomia",
+        short_name="Colecist",
+        code="CO-01",
+    )
+    patient = Patient.objects.create(name="Carlos Dias", registration_number="PRONT-200")
+    dec_day = datetime(2026, 12, 10, 10, 0, tzinfo=BAHIA_TZ)
+
+    Procedure.objects.create(
+        procedure_type=proc_type,
+        patient=patient,
+        surgeon=doc_a,
+        created_by=doc_a,
+        procedure_start_datetime=dec_day,
+        procedure_end_datetime=dec_day + timedelta(hours=1),
+    )
+    Procedure.objects.create(
+        procedure_type=proc_type,
+        patient=patient,
+        surgeon=doc_b,
+        created_by=doc_b,
+        procedure_start_datetime=dec_day + timedelta(days=1),
+        procedure_end_datetime=dec_day + timedelta(days=1, hours=1),
+    )
+
+    client = Client()
+    client.force_login(team_lead)
+
+    resp_all = client.get("/api/reports/procedures.xlsx?month=2026-12&scope=all")
+    assert resp_all.status_code == 200
+    wb_all = openpyxl.load_workbook(BytesIO(resp_all.content))
+    assert wb_all.sheetnames[:2] == ["Resumo", "Detalhes"]
+    resumo_rows = [[c.value for c in row] for row in wb_all["Resumo"].iter_rows()]
+    assert resumo_rows[-1] == ["TOTAL", 2]
+
+    resp_mine = client.get("/api/reports/procedures.xlsx?month=2026-12&scope=mine")
+    assert resp_mine.status_code == 200
+    wb_mine = openpyxl.load_workbook(BytesIO(resp_mine.content))
+    assert wb_mine.sheetnames == ["Procedimentos"]
+    assert wb_mine["Procedimentos"].max_row == 1

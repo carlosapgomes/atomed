@@ -23,7 +23,13 @@ from apps.procedures.services import (
 BAHIA_TZ = ZoneInfo("America/Bahia")
 
 
-def _make_doctor(username: str, *, is_staff: bool = False, active: bool = True) -> User:
+def _make_doctor(
+    username: str,
+    *,
+    is_staff: bool = False,
+    is_team_lead: bool = False,
+    active: bool = True,
+) -> User:
     return User.objects.create_user(
         username=username,
         ad_upn=f"{username}@hospital.local",
@@ -32,6 +38,7 @@ def _make_doctor(username: str, *, is_staff: bool = False, active: bool = True) 
         professional_registration_number=f"CRM-{username}",
         department="Cirurgia",
         is_staff=is_staff,
+        is_team_lead=is_team_lead,
         is_active=active,
     )
 
@@ -330,3 +337,53 @@ def test_list_update_and_delete_services_permissions_and_bahia_bounds() -> None:
 
     delete_procedure(creator, proc.pk)
     assert not Procedure.objects.filter(pk=proc.pk).exists()
+
+
+@pytest.mark.django_db
+def test_team_lead_can_list_filter_by_surgeon_update_and_delete_team_procedures() -> None:
+    surgeon_a = _make_doctor("dr.equipe.a")
+    surgeon_b = _make_doctor("dr.equipe.b")
+    team_lead = _make_doctor("dr.chefe", is_team_lead=True)
+    proc_type = _make_type("PROC-LEAD")
+    patient = Patient.objects.create(name="Paciente Equipe", registration_number="PRONT-LEAD")
+
+    start_a = datetime(2026, 12, 12, 9, 0, tzinfo=BAHIA_TZ)
+    proc_a = Procedure.objects.create(
+        procedure_type=proc_type,
+        patient=patient,
+        surgeon=surgeon_a,
+        created_by=surgeon_a,
+        procedure_start_datetime=start_a,
+        procedure_end_datetime=start_a + timedelta(hours=1),
+    )
+    proc_b = Procedure.objects.create(
+        procedure_type=proc_type,
+        patient=patient,
+        surgeon=surgeon_b,
+        created_by=surgeon_b,
+        procedure_start_datetime=start_a + timedelta(hours=2),
+        procedure_end_datetime=start_a + timedelta(hours=3),
+    )
+
+    assert list(list_procedures_for_user(team_lead)) == [proc_b, proc_a]
+    assert list(list_procedures_for_user(team_lead, surgeon_id=surgeon_a.pk)) == [proc_a]
+    # Usuário comum com filtro surgeon_id de terceiro continua restrito ao próprio escopo.
+    assert list(list_procedures_for_user(surgeon_a, surgeon_id=surgeon_b.pk)) == []
+
+    updated = update_procedure(
+        team_lead,
+        proc_a.pk,
+        ProcedureUpdateIn(
+            procedure_type_id=proc_type.pk,
+            patient_name="Paciente Atualizado Chefe",
+            patient_registration_number="PRONT-LEAD",
+            surgeon_id=surgeon_a.pk,
+            procedure_start_datetime=start_a,
+            procedure_end_datetime=start_a + timedelta(hours=1),
+            notes="Ajustado pelo chefe",
+        ),
+    )
+    assert updated.notes == "Ajustado pelo chefe"
+
+    delete_procedure(team_lead, proc_b.pk)
+    assert not Procedure.objects.filter(pk=proc_b.pk).exists()

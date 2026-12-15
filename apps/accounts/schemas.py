@@ -31,3 +31,4 @@ class UserMeOut(Schema):
     professional_registration_number: str
     department: str
     is_staff: bool
+    is_team_lead: bool

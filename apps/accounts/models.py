@@ -48,6 +48,7 @@ class User(AbstractUser):
         choices=AccountStatus.choices,
         default=AccountStatus.ACTIVE,
     )
+    is_team_lead = models.BooleanField("Chefe da equipe", default=False)
 
     @classmethod
     def normalize_username(cls, username: str) -> str:
@@ -75,3 +76,8 @@ class User(AbstractUser):
     def display_name(self) -> str:
         """Nome completo do usuário ou fallback para username."""
         return self.get_full_name() or self.username
+
+    @property
+    def has_team_management_access(self) -> bool:
+        """Indica se o usuário pode listar, editar e exportar procedimentos da equipe."""
+        return bool(self.is_staff or self.is_team_lead)

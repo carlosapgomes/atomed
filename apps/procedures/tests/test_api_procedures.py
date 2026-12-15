@@ -10,7 +10,12 @@ from apps.procedures.models import Patient, Procedure, ProcedureType
 BAHIA_TZ = ZoneInfo("America/Bahia")
 
 
-def _create_doctor(username: str, *, is_staff: bool = False) -> User:
+def _create_doctor(
+    username: str,
+    *,
+    is_staff: bool = False,
+    is_team_lead: bool = False,
+) -> User:
     return User.objects.create_user(
         username=username,
         ad_upn=f"{username}@hospital.local",
@@ -19,6 +24,7 @@ def _create_doctor(username: str, *, is_staff: bool = False) -> User:
         professional_registration_number=f"CRM-{username}",
         department="Cirurgia",
         is_staff=is_staff,
+        is_team_lead=is_team_lead,
     )
 
 
@@ -221,3 +227,70 @@ def test_update_retroactive_and_delete_permissions_and_auxiliary_modes() -> None
     client.force_login(staff)
     assert client.delete(f"/api/procedures/{proc_staff.pk}").status_code == 200
     assert not Procedure.objects.filter(pk=proc_staff.pk).exists()
+
+
+@pytest.mark.django_db
+def test_team_lead_lists_filters_by_surgeon_updates_and_deletes_other_procedures() -> None:
+    surgeon_a = _create_doctor("dr.alfa")
+    surgeon_b = _create_doctor("dr.beta")
+    team_lead = _create_doctor("dr.chefe", is_team_lead=True, is_staff=False)
+
+    proc_type = ProcedureType.objects.create(
+        name="Colecistectomia",
+        short_name="Colecist",
+        code="PROC-LEAD",
+    )
+    patient = Patient.objects.create(name="Paciente Chefe", registration_number="PRONT-LEAD-1")
+    start = datetime(2026, 12, 12, 8, 0, tzinfo=BAHIA_TZ)
+    proc_a = Procedure.objects.create(
+        procedure_type=proc_type,
+        patient=patient,
+        surgeon=surgeon_a,
+        created_by=surgeon_a,
+        procedure_start_datetime=start,
+        procedure_end_datetime=start + timedelta(hours=1),
+    )
+    proc_b = Procedure.objects.create(
+        procedure_type=proc_type,
+        patient=patient,
+        surgeon=surgeon_b,
+        created_by=surgeon_b,
+        procedure_start_datetime=start + timedelta(hours=2),
+        procedure_end_datetime=start + timedelta(hours=3),
+    )
+
+    client = Client()
+    client.force_login(surgeon_a)
+    # Médico comum filtrando por outro cirurgião não acessa procedimentos alheios.
+    resp_common_filtered = client.get(f"/api/procedures?surgeon_id={surgeon_b.pk}")
+    assert resp_common_filtered.status_code == 200
+    assert resp_common_filtered.json() == []
+
+    client.force_login(team_lead)
+    resp_all = client.get("/api/procedures")
+    assert resp_all.status_code == 200
+    assert [item["id"] for item in resp_all.json()] == [proc_b.pk, proc_a.pk]
+
+    resp_filtered = client.get(f"/api/procedures?surgeon_id={surgeon_a.pk}")
+    assert resp_filtered.status_code == 200
+    assert [item["id"] for item in resp_filtered.json()] == [proc_a.pk]
+
+    put_resp = client.put(
+        f"/api/procedures/{proc_a.pk}",
+        data={
+            "procedure_type_id": proc_type.pk,
+            "patient_name": "Paciente Chefe Editado",
+            "patient_registration_number": "PRONT-LEAD-1",
+            "surgeon_id": surgeon_a.pk,
+            "procedure_start_datetime": start.isoformat(),
+            "procedure_end_datetime": (start + timedelta(hours=1)).isoformat(),
+            "notes": "Editado pelo chefe",
+        },
+        content_type="application/json",
+    )
+    assert put_resp.status_code == 200
+    assert put_resp.json()["notes"] == "Editado pelo chefe"
+
+    del_resp = client.delete(f"/api/procedures/{proc_b.pk}")
+    assert del_resp.status_code == 200
+    assert not Procedure.objects.filter(pk=proc_b.pk).exists()

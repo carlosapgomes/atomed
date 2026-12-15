@@ -58,8 +58,9 @@ class UserAdmin(BaseUserAdmin):  # type: ignore[type-arg]
         "professional_registration_number",
         "department",
         "is_staff",
+        "is_team_lead",
     )
-    list_filter = ("account_status", "is_staff", "is_superuser", "is_active")
+    list_filter = ("account_status", "is_staff", "is_team_lead", "is_superuser", "is_active")
     search_fields = (
         "username",
         "ad_upn",
@@ -72,7 +73,7 @@ class UserAdmin(BaseUserAdmin):  # type: ignore[type-arg]
         *(BaseUserAdmin.fieldsets or ()),
         (
             "Acesso institucional",
-            {"fields": ("ad_upn", "account_status")},
+            {"fields": ("ad_upn", "account_status", "is_team_lead")},
         ),
         (
             "Profissional",
@@ -95,7 +96,7 @@ class UserAdmin(BaseUserAdmin):  # type: ignore[type-arg]
         ),
         (
             "Acesso institucional",
-            {"fields": ("account_status",)},
+            {"fields": ("account_status", "is_team_lead")},
         ),
         (
             "Profissional",

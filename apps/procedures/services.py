@@ -243,6 +243,7 @@ def list_procedures_for_user(
     user: User,
     start_date: date | None = None,
     end_date: date | None = None,
+    surgeon_id: int | None = None,
 ) -> QuerySet[Procedure]:
     """Lista procedimentos visíveis ao usuário com filtros de data no fuso America/Bahia."""
     qs = Procedure.objects.select_related(
@@ -252,8 +253,11 @@ def list_procedures_for_user(
         "auxiliary_user",
         "created_by",
     )
-    if not user.is_staff:
+    if not user.has_team_management_access:
         qs = qs.filter(Q(surgeon=user) | Q(created_by=user))
+
+    if surgeon_id is not None:
+        qs = qs.filter(surgeon_id=surgeon_id)
 
     if start_date is not None:
         start_bound = timezone.make_aware(datetime.combine(start_date, time.min), LOCAL_TZ)
@@ -281,7 +285,11 @@ def _get_procedure_for_authorized_user(user: User, procedure_id: int) -> Procedu
     if procedure is None:
         raise ProcedureNotFoundError("Procedimento não encontrado.")
 
-    if not (user.is_staff or procedure.surgeon_id == user.id or procedure.created_by_id == user.id):
+    if not (
+        user.has_team_management_access
+        or procedure.surgeon_id == user.id
+        or procedure.created_by_id == user.id
+    ):
         raise ProcedurePermissionError("Você não tem permissão para alterar este procedimento.")
 
     return procedure
@@ -320,6 +328,6 @@ def update_procedure(
 
 
 def delete_procedure(user: User, procedure_id: int) -> None:
-    """Exclui procedimento se usuário for autor, cirurgião ou administrador."""
+    """Exclui procedimento se usuário for autor, cirurgião, chefe da equipe ou administrador."""
     procedure = _get_procedure_for_authorized_user(user, procedure_id)
     procedure.delete()

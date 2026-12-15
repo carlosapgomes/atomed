@@ -40,9 +40,29 @@ def test_create_user_normalizes_username_and_sets_defaults() -> None:
 
     assert user.username == "joao.souza"
     assert user.account_status == User.AccountStatus.ACTIVE
+    assert user.is_team_lead is False
+    assert user.has_team_management_access is False
     assert user.display_name == "João Souza"
     assert user.professional_registration_number == "CRM-BA 12345"
     assert user.department == "Cirurgia Geral"
+
+
+@pytest.mark.parametrize(
+    ("is_staff", "is_team_lead", "expected"),
+    [
+        (False, False, False),
+        (True, False, True),
+        (False, True, True),
+        (True, True, True),
+    ],
+)
+def test_has_team_management_access_combinations(
+    is_staff: bool,
+    is_team_lead: bool,
+    expected: bool,
+) -> None:
+    user = User(username="medico.perfil", is_staff=is_staff, is_team_lead=is_team_lead)
+    assert user.has_team_management_access is expected
 
 
 @pytest.mark.django_db

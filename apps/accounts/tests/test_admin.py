@@ -14,7 +14,10 @@ from apps.accounts.models import User
 
 def test_user_admin_is_registered_on_custom_site() -> None:
     assert User in admin.site._registry
-    assert isinstance(admin.site._registry[User], UserAdmin)
+    user_admin = admin.site._registry[User]
+    assert isinstance(user_admin, UserAdmin)
+    assert "is_team_lead" in user_admin.list_display
+    assert "is_team_lead" in user_admin.list_filter
 
 
 @pytest.mark.django_db
@@ -85,6 +88,7 @@ def test_user_admin_change_page_exposes_fields_and_removes_password_route(
     html = response.content.decode("utf-8")
     assert "ad_upn" in html
     assert "account_status" in html
+    assert "is_team_lead" in html
     assert "professional_registration_number" in html
     assert "department" in html
     assert "../password/" not in html
@@ -100,6 +104,7 @@ def test_user_admin_change_page_exposes_fields_and_removes_password_route(
         "date_joined_1": target.date_joined.strftime("%H:%M:%S"),
         "ad_upn": "dr.carlos@hospital.local",
         "account_status": User.AccountStatus.BLOCKED,
+        "is_team_lead": "on",
         "professional_registration_number": "CRM-BA 99999",
         "department": "Ortopedia",
     }
@@ -109,6 +114,8 @@ def test_user_admin_change_page_exposes_fields_and_removes_password_route(
     target.refresh_from_db()
     assert target.has_usable_password() is False
     assert target.account_status == User.AccountStatus.BLOCKED
+    assert target.is_team_lead is True
+    assert target.is_staff is False
     assert target.professional_registration_number == "CRM-BA 99999"
     assert target.department == "Ortopedia"
 
@@ -130,6 +137,7 @@ def test_user_admin_add_page_creates_ad_user_without_usable_password(client: Cli
     assert get_resp.status_code == 200
     get_html = get_resp.content.decode("utf-8")
     assert "ad_upn" in get_html
+    assert "is_team_lead" in get_html
     assert "professional_registration_number" in get_html
     assert "department" in get_html
 
@@ -142,6 +150,7 @@ def test_user_admin_add_page_creates_ad_user_without_usable_password(client: Cli
             "password1": "ignored-secret-123!",
             "password2": "ignored-secret-123!",
             "account_status": User.AccountStatus.ACTIVE,
+            "is_team_lead": "on",
             "professional_registration_number": "CRM-BA 54321",
             "department": "Anestesiologia",
         },
@@ -151,5 +160,7 @@ def test_user_admin_add_page_creates_ad_user_without_usable_password(client: Cli
     created = User.objects.get(username="dra.beatriz")
     assert created.ad_upn == "dra.beatriz@hospital.local"
     assert created.has_usable_password() is False
+    assert created.is_team_lead is True
+    assert created.is_staff is False
     assert created.professional_registration_number == "CRM-BA 54321"
     assert created.department == "Anestesiologia"

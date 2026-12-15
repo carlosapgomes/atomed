@@ -169,3 +169,29 @@ def test_admin_login_does_not_lock_on_kdc_outage(client: Client) -> None:
 
     assert cache.get("login:failures:user:medico.ad") is None
     assert cache.get("login:lockout:user:medico.ad") is None
+
+
+@pytest.mark.django_db
+def test_team_lead_without_staff_cannot_access_admin(client: Client) -> None:
+    team_lead = User.objects.create_user(
+        username="chefe.equipe",
+        password="secret-password",
+        is_team_lead=True,
+        is_staff=False,
+    )
+    client.force_login(team_lead)
+
+    index_resp = client.get(reverse("admin:index"))
+    assert index_resp.status_code == 302
+    assert reverse("admin:login") in index_resp.headers["Location"]
+
+    users_resp = client.get(reverse("admin:accounts_user_changelist"))
+    assert users_resp.status_code == 302
+    assert reverse("admin:login") in users_resp.headers["Location"]
+
+    anon_client = Client()
+    login_resp = anon_client.post(
+        reverse("admin:login"),
+        {"username": "chefe.equipe", "password": "secret-password"},
+    )
+    assert login_resp.status_code == 200

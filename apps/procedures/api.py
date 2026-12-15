@@ -129,10 +129,16 @@ def list_procedures_view(
     request: HttpRequest,
     start_date: date | None = None,
     end_date: date | None = None,
+    surgeon_id: int | None = None,
 ) -> list[ProcedureOut]:
     """Lista procedimentos visíveis ao usuário com filtros de período em America/Bahia."""
     user = _require_authenticated_user(request)
-    procedures = list_procedures_for_user(user, start_date=start_date, end_date=end_date)
+    procedures = list_procedures_for_user(
+        user,
+        start_date=start_date,
+        end_date=end_date,
+        surgeon_id=surgeon_id,
+    )
     return [ProcedureOut.model_validate(proc) for proc in procedures]
 
 
@@ -215,16 +221,19 @@ def export_procedures_xlsx_view(
     end_date: date | None = None,
     scope: Literal["mine", "all"] = "mine",
 ) -> HttpResponse:
-    """Exporta procedimentos em .xlsx individual (mine) ou gerencial (all para staff)."""
+    """Exporta procedimentos em .xlsx individual (mine) ou gerencial (all para gestão)."""
     user = _require_authenticated_user(request)
-    if scope == "all" and not user.is_staff:
-        raise HttpError(403, "Apenas administradores podem exportar o relatório gerencial.")
+    if scope == "all" and not user.has_team_management_access:
+        raise HttpError(
+            403,
+            "Apenas administradores ou chefes da equipe podem exportar o relatório gerencial.",
+        )
 
     resolved_start, resolved_end, period_label = _resolve_report_date_range(
         month, start_date, end_date
     )
     qs = list_procedures_for_user(user, start_date=resolved_start, end_date=resolved_end)
-    if scope == "mine" and user.is_staff:
+    if scope == "mine" and user.has_team_management_access:
         qs = qs.filter(Q(surgeon=user) | Q(created_by=user))
     procedures = qs.order_by("procedure_start_datetime", "id")
 

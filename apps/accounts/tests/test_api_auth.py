@@ -69,6 +69,7 @@ def test_auth_csrf_login_me_and_logout_flow_with_csrf_and_session() -> None:
         "professional_registration_number": "CRM-BA 12345",
         "department": "Cirurgia Geral",
         "is_staff": False,
+        "is_team_lead": False,
     }
     assert settings.SESSION_COOKIE_NAME in client.cookies
 
@@ -224,3 +225,20 @@ def test_auth_login_allows_local_superuser_and_rejects_blocked_user() -> None:
         content_type="application/json",
     )
     assert blocked_resp.status_code == 401
+
+
+@pytest.mark.django_db
+def test_auth_me_exposes_is_team_lead_without_is_staff() -> None:
+    team_lead = User.objects.create_user(
+        username="chefe.equipe",
+        ad_upn="chefe.equipe@hospital.local",
+        is_team_lead=True,
+        is_staff=False,
+    )
+    client = Client()
+    client.force_login(team_lead)
+
+    resp = client.get("/api/auth/me")
+    assert resp.status_code == 200
+    assert resp.json()["is_team_lead"] is True
+    assert resp.json()["is_staff"] is False
