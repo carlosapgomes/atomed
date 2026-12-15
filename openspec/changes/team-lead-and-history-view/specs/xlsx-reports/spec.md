@@ -1,0 +1,32 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Relatório gerencial consolidado em .xlsx para faturamento
+O sistema SHALL gerar arquivo `.xlsx` gerencial para administradores (`is_staff`) ou chefes da equipe (`is_team_lead`) contendo a aba `Resumo` (colunas `Cirurgião` e `Procedimentos` + linha `TOTAL`), a aba `Detalhes` (lista consolidada) e uma aba individual por cirurgião (nome limitado a 31 caracteres e sem caracteres inválidos), sem colunas de valor monetário.
+
+#### Scenario: Planilha gerencial com múltiplas abas sem valores monetários
+- **WHEN** um administrador ou chefe da equipe gera o relatório gerencial para um mês com procedimentos de dois cirurgiões
+- **THEN** o workbook possui as abas `Resumo`, `Detalhes` e uma aba para cada cirurgião, totalizando corretamente as contagens sem colunas de `R$`
+
+### Requirement: Endpoint autenticado e controle de acesso para exportação
+O sistema SHALL expor `GET /api/reports/procedures.xlsx` exigindo autenticação, aceitando filtro por mês (`month=YYYY-MM`) ou período (`start_date`/`end_date`) e parâmetro `scope` (`mine` ou `all`), recusando `scope=all` para usuários sem `is_staff` nem `is_team_lead` com HTTP `403`.
+
+#### Scenario: Médico comum não pode exportar relatório gerencial de toda a equipe
+- **WHEN** um médico sem `is_staff` nem `is_team_lead` solicita `GET /api/reports/procedures.xlsx?scope=all`
+- **THEN** o sistema recusa a requisição com HTTP `403`
+
+#### Scenario: Chefe da equipe exporta relatório gerencial consolidado
+- **WHEN** um médico com `is_team_lead=True` e `is_staff=False` solicita `GET /api/reports/procedures.xlsx?scope=all`
+- **THEN** o sistema retorna HTTP `200` com a planilha gerencial consolidada de toda a equipe
+
+### Requirement: Ação de exportação no PWA (online) e no Django Admin
+O sistema SHALL oferecer fluxo de download de `.xlsx` no PWA (desabilitado com aviso quando offline e exibindo opção gerencial apenas para `is_staff` ou `is_team_lead`) e ação de exportação no painel administrativo restrita a `is_staff`.
+
+#### Scenario: Exportação no PWA exige conectividade
+- **WHEN** o usuário abre a opção de exportação no PWA estando sem conexão
+- **THEN** o download fica bloqueado com aviso explícito informando necessidade de conexão com a internet
+
+#### Scenario: Opção gerencial visível no PWA para chefe da equipe
+- **WHEN** um usuário com `is_team_lead=True` e `is_staff=False` abre o modal de exportação no PWA estando online
+- **THEN** o modal exibe a opção de exportar o relatório gerencial de toda a equipe
