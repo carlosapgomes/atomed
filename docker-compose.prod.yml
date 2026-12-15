@@ -1,0 +1,104 @@
+name: atomed-prod
+
+services:
+  web:
+    image: ${ATOMED_IMAGE:-atomed:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 40s
+    mem_limit: 512m
+    cpus: "1.0"
+    pids_limit: 200
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    expose:
+      - "8000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SECRET_KEY_FILE: /run/secrets/secret_key
+      DATABASE_URL_FILE: /run/secrets/database_url
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost},127.0.0.1
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+      AD_DCS: ${AD_DCS:-}
+      AD_KDC_TIMEOUT: ${AD_KDC_TIMEOUT:-3}
+      TRUSTED_PROXY_HEADER: ${TRUSTED_PROXY_HEADER:-HTTP_CF_CONNECTING_IP}
+      LOGIN_ATTEMPTS_LIMIT: ${LOGIN_ATTEMPTS_LIMIT:-5}
+      LOGIN_ATTEMPTS_WINDOW_SECONDS: ${LOGIN_ATTEMPTS_WINDOW_SECONDS:-900}
+      LOGIN_LOCKOUT_SECONDS: ${LOGIN_LOCKOUT_SECONDS:-900}
+      SESSION_COOKIE_AGE: ${SESSION_COOKIE_AGE:-2592000}
+      REDIS_URL: ${REDIS_URL:-}
+    secrets:
+      - secret_key
+      - database_url
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      hospital_ingress_atomed:
+        aliases:
+          - atomed
+      hospital_db_atomed:
+      hospital_egress_atomed:
+
+  migrate:
+    image: ${ATOMED_IMAGE:-atomed:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    profiles: ["migrate"]
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    command: >
+      sh -c "python manage.py migrate --noinput --settings=config.settings.prod &&
+             python manage.py createcachetable --settings=config.settings.prod"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SECRET_KEY_FILE: /run/secrets/secret_key
+      DATABASE_URL_FILE: /run/secrets/migrator_database_url
+    secrets:
+      - secret_key
+      - migrator_database_url
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - hospital_db_atomed
+
+secrets:
+  secret_key:
+    file: ${SECRET_KEY_FILE:-./secrets/secret_key.txt}
+  database_url:
+    file: ${APP_DATABASE_URL_FILE:-./secrets/database_url.txt}
+  migrator_database_url:
+    file: ${MIGRATOR_DATABASE_URL_FILE:-./secrets/migrator_database_url.txt}
+
+networks:
+  hospital_db_atomed:
+    external: true
+  hospital_ingress_atomed:
+    external: true
+  hospital_egress_atomed:
+    external: true
