@@ -2,7 +2,7 @@
 
 ## 1. Slices verticais de implementação
 
-- [ ] S1 — Scaffold Frontend PWA (`frontend/`), manifest/Workbox, tema Verde-Petróleo Clínico, Dexie e cliente HTTP/CSRF
+- [x] S1 — Scaffold Frontend PWA (`frontend/`), manifest/Workbox, tema Verde-Petróleo Clínico, Dexie e cliente HTTP/CSRF
   Contract: slices/slice-001-frontend-scaffold-pwa-theme-dexie.md
 - [ ] S2 — Autenticação resiliente offline, bootstrap LGPD, fila Outbox e motor de sincronização multi-gatilho
   Contract: slices/slice-002-auth-bootstrap-outbox-sync-engine.md

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="AtoMed AM">
+  <rect width="512" height="512" rx="96" fill="#0F766E" />
+  <rect x="36" y="36" width="440" height="440" rx="76" fill="none" stroke="#2DD4BF" stroke-opacity="0.35" stroke-width="8" />
+  <text
+    x="256"
+    y="314"
+    text-anchor="middle"
+    font-family="Inter, system-ui, -apple-system, sans-serif"
+    font-size="204"
+    font-weight="700"
+    letter-spacing="-6"
+    fill="#F8FAFC"
+  >AM</text>
+</svg>
