@@ -14,6 +14,7 @@ const sampleUser: UserMeOut = {
   professional_registration_number: "CRM-BA 1234",
   department: "Cirurgia Geral",
   is_staff: false,
+  is_team_lead: false,
 };
 
 const sampleBootstrap: BootstrapOut = {

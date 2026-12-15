@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { AlertCircle, CheckCircle2, Clock3 } from "lucide-react";
+import { AlertCircle, CheckCircle2, ClipboardPlus, Clock3, History } from "lucide-react";
 
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { AppHeader } from "./components/AppHeader";
@@ -22,11 +22,15 @@ function getEditingTargetKey(target: EditingProcedureTarget | null): string | nu
     : `synced:${target.procedure.id}`;
 }
 
+type AppTab = "launch" | "history";
+
 function AppShell() {
   const { user, isInitializing } = useAuth();
   const outboxItems = useLiveQuery(() => atomedDb.outbox.toArray(), [], []);
   const procedureTypesCount = useLiveQuery(() => atomedDb.procedureTypes.count(), [], 0);
   const proceduresCount = useLiveQuery(() => atomedDb.procedures.count(), [], 0);
+  const [activeTab, setActiveTab] = useState<AppTab>("launch");
+  const [returnTab, setReturnTab] = useState<AppTab>("launch");
   const [editingTarget, setEditingTarget] = useState<EditingProcedureTarget | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
@@ -42,13 +46,25 @@ function AppShell() {
   }
 
   function handleEditOutbox(item: OutboxItem): void {
+    setReturnTab(activeTab);
     setEditingTarget({ kind: "outbox", item });
+    setActiveTab("launch");
     scrollToForm();
   }
 
   function handleEditSynced(procedure: ProcedureOut): void {
+    setReturnTab(activeTab);
     setEditingTarget({ kind: "synced", procedure });
+    setActiveTab("launch");
     scrollToForm();
+  }
+
+  function handleCancelEdit(): void {
+    setEditingTarget(null);
+    if (returnTab === "history") {
+      setActiveTab("history");
+    }
+    setReturnTab("launch");
   }
 
   return (
@@ -110,22 +126,85 @@ function AppShell() {
               </div>
             </section>
 
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start">
-              <ProcedureForm
-                editingTarget={editingTarget}
-                onCancelEdit={() => setEditingTarget(null)}
-              />
-
-              <ProcedureList
-                onEditOutbox={handleEditOutbox}
-                onEditSynced={handleEditSynced}
-                onDeletedTarget={(deletedKey) => {
-                  if (getEditingTargetKey(editingTarget) === deletedKey) {
-                    setEditingTarget(null);
-                  }
-                }}
-              />
+            <div
+              role="tablist"
+              aria-label="Navegação principal"
+              className="grid grid-cols-2 gap-2 rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-xs dark:border-[#1E293B] dark:bg-[#132026]"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tab-launch"
+                aria-selected={activeTab === "launch"}
+                aria-controls="panel-launch"
+                onClick={() => setActiveTab("launch")}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${
+                  activeTab === "launch"
+                    ? "bg-[#0F766E] text-white shadow-xs dark:bg-[#0D9488]"
+                    : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#0B1317] dark:hover:text-[#F1F5F9]"
+                }`}
+              >
+                <ClipboardPlus className="h-4 w-4" aria-hidden="true" />
+                <span>Lançar</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-history"
+                aria-selected={activeTab === "history"}
+                aria-controls="panel-history"
+                onClick={() => setActiveTab("history")}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${
+                  activeTab === "history"
+                    ? "bg-[#0F766E] text-white shadow-xs dark:bg-[#0D9488]"
+                    : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#0B1317] dark:hover:text-[#F1F5F9]"
+                }`}
+              >
+                <History className="h-4 w-4" aria-hidden="true" />
+                <span>Histórico</span>
+              </button>
             </div>
+
+            {activeTab === "launch" ? (
+              <div
+                id="panel-launch"
+                role="tabpanel"
+                aria-labelledby="tab-launch"
+                className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start"
+              >
+                <ProcedureForm
+                  editingTarget={editingTarget}
+                  onCancelEdit={handleCancelEdit}
+                />
+
+                <ProcedureList
+                  mode="today"
+                  onOpenHistory={() => setActiveTab("history")}
+                  onEditOutbox={handleEditOutbox}
+                  onEditSynced={handleEditSynced}
+                  onDeletedTarget={(deletedKey) => {
+                    if (getEditingTargetKey(editingTarget) === deletedKey) {
+                      setEditingTarget(null);
+                      setReturnTab("launch");
+                    }
+                  }}
+                />
+              </div>
+            ) : (
+              <div id="panel-history" role="tabpanel" aria-labelledby="tab-history">
+                <ProcedureList
+                  mode="history"
+                  onEditOutbox={handleEditOutbox}
+                  onEditSynced={handleEditSynced}
+                  onDeletedTarget={(deletedKey) => {
+                    if (getEditingTargetKey(editingTarget) === deletedKey) {
+                      setEditingTarget(null);
+                      setReturnTab("launch");
+                    }
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
       </main>

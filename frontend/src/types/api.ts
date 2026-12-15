@@ -22,6 +22,7 @@ export interface UserMeOut {
   professional_registration_number: string;
   department: string;
   is_staff: boolean;
+  is_team_lead: boolean;
 }
 
 /** Tipo de procedimento ativo sem valores monetários (apps/procedures/schemas.py::ProcedureTypeOut). */

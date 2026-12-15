@@ -15,6 +15,7 @@ const doctorUser: UserMeOut = {
   professional_registration_number: "CRM-BA 1234",
   department: "Cirurgia Geral",
   is_staff: false,
+  is_team_lead: false,
 };
 
 const staffUser: UserMeOut = {
@@ -24,6 +25,17 @@ const staffUser: UserMeOut = {
   professional_registration_number: "CRM-BA 5678",
   department: "Faturamento",
   is_staff: true,
+  is_team_lead: false,
+};
+
+const teamLeadUser: UserMeOut = {
+  id: 3,
+  username: "marina.chefe",
+  display_name: "Dra. Marina Chefe",
+  professional_registration_number: "CRM-BA 9012",
+  department: "Cirurgia Geral",
+  is_staff: false,
+  is_team_lead: true,
 };
 
 function makeBootstrap(user: UserMeOut): BootstrapOut {
@@ -272,6 +284,65 @@ describe("Exportação .xlsx no PWA (ReportExportModal)", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Sem permissão para exportar.",
+    );
+  });
+
+  it("chefe da equipe (is_team_lead=true, is_staff=false) vê opção 'Gerencial (toda a equipe)' e baixa com scope=all", async () => {
+    const user = userEvent.setup();
+    const expectedMonth = getTodayBahiaDate().slice(0, 7);
+    URL.createObjectURL = vi.fn(() => "blob:atomed-report-lead");
+    URL.revokeObjectURL = vi.fn();
+    let clickedDownloadName = "";
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clickedDownloadName = this.download;
+    });
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/auth/me") {
+        return jsonResponse(teamLeadUser, 200);
+      }
+      if (url === "/api/bootstrap") {
+        return jsonResponse(makeBootstrap(teamLeadUser), 200);
+      }
+      if (url === "/api/procedures") {
+        return jsonResponse([], 200);
+      }
+      if (url.startsWith("/api/reports/procedures.xlsx")) {
+        return new Response(new Uint8Array([80, 75, 3, 4]), {
+          status: 200,
+          headers: {
+            "Content-Type":
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Content-Disposition": `attachment; filename="atomed-gerencial-${expectedMonth}.xlsx"`,
+          },
+        });
+      }
+      return jsonResponse({ ok: true }, 200);
+    });
+
+    renderApp();
+
+    await user.click(await screen.findByRole("button", { name: /exportar \.xlsx/i }));
+
+    const allScopeRadio = await screen.findByLabelText(/gerencial \(toda a equipe\)/i);
+    await user.click(allScopeRadio);
+    expect(allScopeRadio).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: /baixar \.xlsx/i }));
+
+    await waitFor(() => {
+      expect(clickedDownloadName).toBe(`atomed-gerencial-${expectedMonth}.xlsx`);
+    });
+
+    const reportCall = fetchMock.mock.calls.find(([input]) => {
+      const url = typeof input === "string" ? input : input.toString();
+      return url.startsWith("/api/reports/procedures.xlsx");
+    });
+    expect(reportCall?.[0]).toBe(
+      `/api/reports/procedures.xlsx?month=${expectedMonth}&scope=all`,
     );
   });
 });

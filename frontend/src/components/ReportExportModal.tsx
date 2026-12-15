@@ -39,7 +39,8 @@ export function ReportExportModal({ isOpen, onClose }: ReportExportModalProps) {
     return null;
   }
 
-  const effectiveScope: ReportScope = user.is_staff ? scope : "mine";
+  const canExportAll = Boolean(user.is_staff || user.is_team_lead);
+  const effectiveScope: ReportScope = canExportAll ? scope : "mine";
   const isMonthValid = MONTH_PATTERN.test(month.trim());
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -160,7 +161,7 @@ export function ReportExportModal({ isOpen, onClose }: ReportExportModalProps) {
               <span>Meus procedimentos</span>
             </label>
 
-            {user.is_staff && (
+            {canExportAll && (
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] dark:border-[#1E293B] dark:bg-[#0B1317] dark:text-[#F1F5F9]">
                 <input
                   type="radio"
