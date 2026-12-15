@@ -24,15 +24,15 @@ O **AtoMed** é um sistema institucional médico (PWA Offline-First + backend Dj
 | --- | --- |
 | `AGENTS.md` | Stack, quality gates, invariantes de código e workflow OpenSpec |
 | `docs/adr/` (`ADR-0001` a `ADR-0004`) | Decisões arquiteturais duradouras e rationale |
-| `openspec/specs/` (`project-bootstrap`, `kerberos-auth`, `admin-catalog`) | Comportamento canônico vigente do produto |
+| `openspec/specs/` (6 specs) | Comportamento canônico vigente (`project-bootstrap`, `kerberos-auth`, `admin-catalog`, `procedures-domain`, `pwa-auth-api`, `procedures-sync-api`) |
 | `openspec/changes/` | Changes ativas e `archive/` (histórico) |
 | `/projects/dev/assistdoc`, `/projects/dev/hmd`, `/projects/dev/infra-single-db` | Referências somente-leitura |
 
 ## 3. Mapa de módulos implementados
 
-- `config/` — `settings/{base,dev,prod,test}.py` (`America/Bahia`, `pt-br`, fail-closed em `prod.py`, proxy TLS Cloudflare/Caddy), `admin.py` (`AtoMedAdminSite` `#0F766E`, anti-lockout no `/admin`, remoção de rotas de troca de senha), `views.py::healthz`, `urls.py`.
-- `apps/accounts/` — `User` (`username` normalizado sem validador de CPF, `ad_upn`, CRM, especialidade, `account_status`), `kerberos.py` (`minikerberos==0.4.9`, `KERBEROS_CLIENT_FACTORY`, retry TCP em erro 52, failover restrito a transporte), `backends.py` (`KerberosBackend`, `LocalAccountBackend`), `ratelimit.py` (anti-lockout por `username` e `IP+username`), `admin.py` (`UserAdmin` sem troca de senha), comandos `ad_check` e `seed_admin`.
-- `apps/procedures/` — `ProcedureType` (`name`, `short_name`, `code`, `description`, `is_active`, sem `reimbursement_value`) registrado no `AtoMedAdminSite`.
+- `config/` — `settings/{base,dev,prod,test}.py` (`America/Bahia`, `pt-br`, sessão longa 30d renovável, fail-closed em `prod.py`, proxy TLS Cloudflare/Caddy), `admin.py` (`AtoMedAdminSite` `#0F766E`, anti-lockout no `/admin`, remoção de rotas de troca de senha), `api.py` (`NinjaAPI` em `/api/`), `views.py::healthz`, `urls.py`.
+- `apps/accounts/` — `User` (`username` normalizado sem validador de CPF, `ad_upn`, CRM, especialidade, `account_status`), `kerberos.py` (`minikerberos==0.4.9`, `KERBEROS_CLIENT_FACTORY`, retry TCP em erro 52, failover restrito a transporte), `backends.py` (`KerberosBackend`, `LocalAccountBackend`), `ratelimit.py` (anti-lockout por `username` e `IP+username`), `api.py`/`schemas.py` (`/api/auth/{csrf,login,logout,me}` com `401`/`503`), `admin.py` (`UserAdmin` sem troca de senha), comandos `ad_check` e `seed_admin`.
+- `apps/procedures/` — `models.py` (`ProcedureType` sem `reimbursement_value`, `Patient` por prontuário único, `Procedure` com `client_uuid`, `surgeon`, `created_by`, auxiliar híbrido e constraint `end > start`), `services.py` (sync em lote idempotente com isolamento transacional, listagem em fuso `America/Bahia`, edição retroativa e exclusão com permissão), `api.py`/`schemas.py` (`/api/bootstrap` LGPD, `/api/patients/search`, `/api/procedures`, `/api/sync/procedures`), `admin.py`.
 
 ## 4. Invariantes e regras não-negociáveis
 
@@ -55,15 +55,14 @@ O **AtoMed** é um sistema institucional médico (PWA Offline-First + backend Dj
   - Relatórios `.xlsx` mantêm o layout do AssistDoc: individual (`Procedimentos` com turno `SD` 07:00–19:00 / `SN`) e gerencial (`Resumo` com contagem, `Detalhes` e uma aba por cirurgião, sem valores).
 - **Offline-first e privacidade (LGPD):**
   - Outbox no IndexedDB com `client_uuid` (UUID v4) e sync idempotente.
-  - Nunca baixar a base inteira de pacientes para o aparelho; apenas pacientes recentes dos procedimentos do próprio médico.
+  - Nunca baixar a base inteira de pacientes para o aparelho; apenas pacientes recentes dos procedimentos do próprio médico (máx. 100 em `/api/bootstrap`).
   - Sessão expirada offline não descarta rascunhos/Outbox; logout limpa IndexedDB após aviso se houver pendências.
 - **Infraestrutura (`infra-single-db`):**
   - Database, role e rede exclusivos no cluster central `hospital-postgres` (`app_atomed`, `hospital_db_atomed`), ingress isolado (`hospital_ingress_atomed`), egress restrito ao alcance dos DCs Kerberos.
 
 ## 5. Estado atual e roadmap
 
-- **Estado atual:** `bootstrap-auth-admin` (Change 1) implementada e arquivada (`66` testes passando, `3` specs vigentes em `openspec/specs/`).
+- **Estado atual:** Changes 1 (`bootstrap-auth-admin`) e 2 (`procedures-api-sync`) implementadas e arquivadas (`94` testes passando, `6` specs vigentes em `openspec/specs/`).
 - **Próximas changes planejadas:**
-  - **Change 2 (`procedures-api-sync`):** Domínio de Procedimentos (`Patient`, `Procedure`) + API Django Ninja (`/api/auth/*`, `/api/bootstrap`, `/api/patients/search`, `/api/procedures`, `/api/sync/procedures`).
-  - **Change 3:** PWA Offline-First (React + Vite + Tailwind + Dexie + Tema Verde-Petróleo Clínico).
-  - **Change 4:** Relatórios Excel (`.xlsx`) + Empacotamento Produção (`infra-single-db`).
+  - **Change 3 (`pwa-offline-first`):** PWA Offline-First (React 19 + TypeScript + Vite + Tailwind + `vite-plugin-pwa` + `Dexie.js`, Tema Verde-Petróleo Clínico).
+  - **Change 4:** Relatórios Excel (`.xlsx`) + Empacotamento Produção (`infra-single-db` + WhiteNoise).
