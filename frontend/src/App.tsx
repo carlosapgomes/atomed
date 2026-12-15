@@ -9,6 +9,7 @@ import { LogoutConfirmDialog } from "./components/LogoutConfirmDialog";
 import { ProcedureForm, type EditingProcedureTarget } from "./components/ProcedureForm";
 import { ProcedureList } from "./components/ProcedureList";
 import { ReloginModal } from "./components/ReloginModal";
+import { ReportExportModal } from "./components/ReportExportModal";
 import { atomedDb, type OutboxItem } from "./db/atomedDb";
 import type { ProcedureOut } from "./types/api";
 
@@ -27,6 +28,7 @@ function AppShell() {
   const procedureTypesCount = useLiveQuery(() => atomedDb.procedureTypes.count(), [], 0);
   const proceduresCount = useLiveQuery(() => atomedDb.procedures.count(), [], 0);
   const [editingTarget, setEditingTarget] = useState<EditingProcedureTarget | null>(null);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   const pendingCount = outboxItems.filter((item) => item.status !== "error").length;
   const errorCount = outboxItems.filter((item) => item.status === "error").length;
@@ -51,7 +53,11 @@ function AppShell() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] transition-colors dark:bg-[#0B1317] dark:text-[#F1F5F9]">
-      <AppHeader totalOutboxCount={totalOutboxCount} errorCount={errorCount} />
+      <AppHeader
+        totalOutboxCount={totalOutboxCount}
+        errorCount={errorCount}
+        onOpenReportExport={() => setIsExportModalOpen(true)}
+      />
 
       <main className="mx-auto max-w-6xl px-4 py-6">
         {isInitializing && !user ? (
@@ -126,6 +132,12 @@ function AppShell() {
 
       <ReloginModal />
       <LogoutConfirmDialog />
+      {user && isExportModalOpen && (
+        <ReportExportModal
+          isOpen={isExportModalOpen}
+          onClose={() => setIsExportModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

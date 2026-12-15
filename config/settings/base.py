@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from config.spa import add_pwa_headers
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -103,5 +105,9 @@ SESSION_SAVE_EVERY_REQUEST = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT: Path | None = BASE_DIR / "staticfiles"
+
+PWA_DIST_DIR = Path(os.environ.get("PWA_DIST_DIR", str(BASE_DIR / "frontend" / "dist")))
+WHITENOISE_ROOT: Path | None = PWA_DIST_DIR if PWA_DIST_DIR.exists() else None
+WHITENOISE_ADD_HEADERS_FUNCTION = add_pwa_headers
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

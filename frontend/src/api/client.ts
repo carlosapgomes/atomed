@@ -138,6 +138,38 @@ export interface ListProceduresParams {
   end_date?: string;
 }
 
+export type ReportScope = "mine" | "all";
+
+export interface ExportProceduresReportParams {
+  month: string;
+  scope: ReportScope;
+}
+
+export interface ExportedFileResult {
+  blob: Blob;
+  filename: string;
+}
+
+function extractFilenameFromDisposition(
+  headerValue: string | null,
+  fallback: string,
+): string {
+  if (!headerValue) {
+    return fallback;
+  }
+  const utf8Match = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(headerValue);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim().replace(/^["']|["']$/g, ""));
+    } catch {
+      return utf8Match[1].trim().replace(/^["']|["']$/g, "");
+    }
+  }
+  const basicMatch = /filename\s*=\s*"([^"]+)"|filename\s*=\s*([^;\s]+)/i.exec(headerValue);
+  const candidate = (basicMatch?.[1] ?? basicMatch?.[2] ?? "").trim();
+  return candidate || fallback;
+}
+
 export const apiClient = {
   getCsrf(): Promise<OkOut> {
     return apiRequest<OkOut>("/api/auth/csrf", { method: "GET", skipCsrf: true });
@@ -195,5 +227,41 @@ export const apiClient = {
     return apiRequest<OkOut>(`/api/procedures/${procedureId}`, {
       method: "DELETE",
     });
+  },
+
+  async exportProceduresReport(
+    params: ExportProceduresReportParams,
+  ): Promise<ExportedFileResult> {
+    const query = new URLSearchParams({
+      month: params.month,
+      scope: params.scope,
+    });
+    const response = await fetch(`/api/reports/procedures.xlsx?${query.toString()}`, {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const data = await parseResponseBody(response);
+      const detail = extractErrorDetail(
+        data,
+        response.statusText || `Erro HTTP ${response.status}`,
+      );
+      throw new ApiError(response.status, detail, data);
+    }
+
+    const fallbackName = `atomed-${
+      params.scope === "all" ? "gerencial" : "procedimentos"
+    }-${params.month}.xlsx`;
+    const filename = extractFilenameFromDisposition(
+      response.headers.get("Content-Disposition"),
+      fallbackName,
+    );
+    const blob = await response.blob();
+    return { blob, filename };
   },
 };

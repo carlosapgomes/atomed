@@ -1,4 +1,4 @@
-import { LogOut, Moon, RefreshCw, Stethoscope, Sun } from "lucide-react";
+import { FileSpreadsheet, LogOut, Moon, RefreshCw, Stethoscope, Sun } from "lucide-react";
 
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme/ThemeProvider";
@@ -7,10 +7,15 @@ import { SyncStatusPill } from "./SyncStatusPill";
 export interface AppHeaderProps {
   totalOutboxCount: number;
   errorCount: number;
+  onOpenReportExport?: () => void;
 }
 
 /** Cabeçalho institucional compacto com status de sincronização, tema claro/escuro e saída. */
-export function AppHeader({ totalOutboxCount, errorCount }: AppHeaderProps) {
+export function AppHeader({
+  totalOutboxCount,
+  errorCount,
+  onOpenReportExport,
+}: AppHeaderProps) {
   const { isDark, toggleTheme } = useTheme();
   const { user, isOnline, isSyncing, requestLogout, triggerSync } = useAuth();
 
@@ -50,6 +55,17 @@ export function AppHeader({ totalOutboxCount, errorCount }: AppHeaderProps) {
                 />
                 <span>{isSyncing ? "Sincronizando..." : "Sincronizar agora"}</span>
               </button>
+
+              {onOpenReportExport && (
+                <button
+                  type="button"
+                  onClick={onOpenReportExport}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-3 text-sm font-medium text-white transition hover:bg-[#115E59] dark:border-[#1E293B] dark:bg-[#0B1317] dark:text-[#F1F5F9] dark:hover:bg-[#0D9488]"
+                >
+                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                  <span>Exportar .xlsx</span>
+                </button>
+              )}
             </>
           )}
 
