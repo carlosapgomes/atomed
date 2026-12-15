@@ -24,7 +24,7 @@ O **AtoMed** é um sistema institucional médico (PWA Offline-First + backend Dj
 | --- | --- |
 | `AGENTS.md` | Stack, quality gates, invariantes de código e workflow OpenSpec |
 | `docs/adr/` (`ADR-0001` a `ADR-0004`) | Decisões arquiteturais duradouras e rationale |
-| `openspec/specs/` (6 specs) | Comportamento canônico vigente (`project-bootstrap`, `kerberos-auth`, `admin-catalog`, `procedures-domain`, `pwa-auth-api`, `procedures-sync-api`) |
+| `openspec/specs/` (9 specs) | Comportamento canônico vigente (`project-bootstrap`, `kerberos-auth`, `admin-catalog`, `procedures-domain`, `pwa-auth-api`, `procedures-sync-api`, `pwa-shell-offline`, `pwa-auth-sync`, `procedures-pwa-ui`) |
 | `openspec/changes/` | Changes ativas e `archive/` (histórico) |
 | `/projects/dev/assistdoc`, `/projects/dev/hmd`, `/projects/dev/infra-single-db` | Referências somente-leitura |
 
@@ -33,6 +33,7 @@ O **AtoMed** é um sistema institucional médico (PWA Offline-First + backend Dj
 - `config/` — `settings/{base,dev,prod,test}.py` (`America/Bahia`, `pt-br`, sessão longa 30d renovável, fail-closed em `prod.py`, proxy TLS Cloudflare/Caddy), `admin.py` (`AtoMedAdminSite` `#0F766E`, anti-lockout no `/admin`, remoção de rotas de troca de senha), `api.py` (`NinjaAPI` em `/api/`), `views.py::healthz`, `urls.py`.
 - `apps/accounts/` — `User` (`username` normalizado sem validador de CPF, `ad_upn`, CRM, especialidade, `account_status`), `kerberos.py` (`minikerberos==0.4.9`, `KERBEROS_CLIENT_FACTORY`, retry TCP em erro 52, failover restrito a transporte), `backends.py` (`KerberosBackend`, `LocalAccountBackend`), `ratelimit.py` (anti-lockout por `username` e `IP+username`), `api.py`/`schemas.py` (`/api/auth/{csrf,login,logout,me}` com `401`/`503`), `admin.py` (`UserAdmin` sem troca de senha), comandos `ad_check` e `seed_admin`.
 - `apps/procedures/` — `models.py` (`ProcedureType` sem `reimbursement_value`, `Patient` por prontuário único, `Procedure` com `client_uuid`, `surgeon`, `created_by`, auxiliar híbrido e constraint `end > start`), `services.py` (sync em lote idempotente com isolamento transacional, listagem em fuso `America/Bahia`, edição retroativa e exclusão com permissão), `api.py`/`schemas.py` (`/api/bootstrap` LGPD, `/api/patients/search`, `/api/procedures`, `/api/sync/procedures`), `admin.py`.
+- `frontend/` — PWA React 19 + TypeScript + Vite + Tailwind + `vite-plugin-pwa` + `Dexie.js`: `db/atomedDb.ts`, `api/client.ts`, `auth/AuthContext.tsx`, `sync/syncEngine.ts`, `theme/ThemeProvider.tsx`, `utils/datetime.ts`, `components/{AppHeader,SyncStatusPill,LoginView,ReloginModal,LogoutConfirmDialog,ProcedureForm,ProcedureList}.tsx`.
 
 ## 4. Invariantes e regras não-negociáveis
 
@@ -62,7 +63,6 @@ O **AtoMed** é um sistema institucional médico (PWA Offline-First + backend Dj
 
 ## 5. Estado atual e roadmap
 
-- **Estado atual:** Changes 1 (`bootstrap-auth-admin`) e 2 (`procedures-api-sync`) implementadas e arquivadas (`94` testes passando, `6` specs vigentes em `openspec/specs/`).
-- **Próximas changes planejadas:**
-  - **Change 3 (`pwa-offline-first`):** PWA Offline-First (React 19 + TypeScript + Vite + Tailwind + `vite-plugin-pwa` + `Dexie.js`, Tema Verde-Petróleo Clínico).
-  - **Change 4:** Relatórios Excel (`.xlsx`) + Empacotamento Produção (`infra-single-db` + WhiteNoise).
+- **Estado atual:** Changes 1 (`bootstrap-auth-admin`), 2 (`procedures-api-sync`) e 3 (`pwa-offline-first`) implementadas e arquivadas (`94` testes backend + `28` testes frontend passando, `9` specs vigentes em `openspec/specs/`).
+- **Próxima change planejada:**
+  - **Change 4 (`reports-xlsx-prod-packaging`):** Relatórios Excel (`.xlsx`) + entrega do SPA/PWA via WhiteNoise + `Dockerfile` multi-stage e `docker-compose.prod.yml` (`infra-single-db`).

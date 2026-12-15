@@ -13,6 +13,7 @@ Construir a interface clínica principal do PWA seguindo a direção estética *
 - `PROJECT_CONTEXT.md`
 - `openspec/changes/pwa-offline-first/design.md` — seções D2 e D5
 - `openspec/changes/pwa-offline-first/specs/procedures-pwa-ui/spec.md`
+- `/home/dev/.gemini/config/skills/frontend-design/SKILL.md`
 - `frontend/src/db/atomedDb.ts`, `frontend/src/sync/syncEngine.ts`, `frontend/src/auth/AuthContext.tsx`
 
 ## Requirements
@@ -56,7 +57,7 @@ Preserved behavior: fluxo de login/re-login/logout (`AuthContext`), motor de syn
 - **Expected failure:** `datetime.ts`, `ProcedureForm.tsx` e `ProcedureList.tsx` ainda não existem.
 
 ## Implementation constraints
-- Seguir estritamente a direção estética do `design.md` D2 (*Clinical Precision & Calm Utility*, `#0F766E`, modo claro + escuro, badges sempre com ícone + texto, `tabular-nums` em números clínicos, toque `>= 44px`).
+- Seguir estritamente a direção estética do `design.md` D2 (*Clinical Precision & Calm Utility*, `#0F766E`, modo claro + escuro, badges sempre com ícone + texto, `tabular-nums` em números clínicos, toque `>= 44px`) e aplicar as diretrizes da skill `frontend-design` (`/home/dev/.gemini/config/skills/frontend-design/SKILL.md`).
 - Nunca exibir valores monetários nem bloquear edição de datas passadas.
 - Respeitar os campos exatos de `ProcedureUpdateIn` e `SyncProcedureItemIn` ao enviar à API.
 
