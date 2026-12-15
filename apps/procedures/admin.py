@@ -1,8 +1,12 @@
 """Administração do catálogo de procedimentos, pacientes e registros."""
 
 from django.contrib import admin
+from django.db.models import QuerySet
+from django.http import HttpRequest, HttpResponse
+from django.utils import timezone
 
 from .models import Patient, Procedure, ProcedureType
+from .reports import build_admin_workbook, build_xlsx_response
 
 
 @admin.register(ProcedureType)
@@ -54,6 +58,25 @@ class ProcedureAdmin(admin.ModelAdmin):  # type: ignore[type-arg]
     )
     ordering = ("-procedure_start_datetime",)
     readonly_fields = ("client_uuid", "created_at", "updated_at")
+    actions = ("export_admin_xlsx",)
+
+    @admin.action(description="Exportar relatório gerencial (.xlsx)")
+    def export_admin_xlsx(
+        self,
+        request: HttpRequest,
+        queryset: QuerySet[Procedure],
+    ) -> HttpResponse:
+        """Exporta os procedimentos selecionados em planilha gerencial .xlsx."""
+        procedures = queryset.select_related(
+            "procedure_type",
+            "patient",
+            "surgeon",
+            "auxiliary_user",
+            "created_by",
+        ).order_by("procedure_start_datetime", "id")
+        workbook = build_admin_workbook(procedures)
+        timestamp = timezone.localdate().strftime("%Y-%m-%d")
+        return build_xlsx_response(workbook, f"atomed-gerencial-{timestamp}.xlsx")
 
     @admin.display(description="Auxiliar")
     def auxiliary_display(self, obj: Procedure) -> str:

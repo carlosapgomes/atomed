@@ -1,5 +1,7 @@
 from datetime import timedelta
+from io import BytesIO
 
+import openpyxl
 import pytest
 from django.contrib import admin
 from django.test import Client
@@ -144,3 +146,53 @@ def test_patient_and_procedure_admin_changelist_and_search(client: Client) -> No
     assert "Paciente Alfa" in procedure_html
     assert "Auxiliar Externo" in procedure_html
     assert "reimbursement_value" not in procedure_html
+
+
+@pytest.mark.django_db
+def test_procedure_admin_export_xlsx_action(client: Client) -> None:
+    superuser = User.objects.create_superuser(username="admin.local", password="local-password")
+    client.force_login(superuser)
+
+    patient = Patient.objects.create(name="Paciente Export", registration_number="REG-EXP-1")
+    proc_type = ProcedureType.objects.create(
+        name="Colecistectomia",
+        short_name="Colecist",
+        code="COL-EXP",
+    )
+    surgeon = User.objects.create_user(
+        username="dr.export",
+        first_name="Pedro",
+        last_name="Mendes",
+        professional_registration_number="CRM-EXP",
+        department="Cirurgia",
+    )
+    start = timezone.now() - timedelta(hours=3)
+    proc = Procedure.objects.create(
+        procedure_type=proc_type,
+        patient=patient,
+        surgeon=surgeon,
+        created_by=surgeon,
+        procedure_start_datetime=start,
+        procedure_end_datetime=start + timedelta(hours=1),
+        notes="Exportacao via Admin",
+    )
+
+    changelist_url = reverse("admin:procedures_procedure_changelist")
+    resp = client.post(
+        changelist_url,
+        {
+            "action": "export_admin_xlsx",
+            "_selected_action": [str(proc.pk)],
+        },
+    )
+    assert resp.status_code == 200
+    assert (
+        resp["Content-Type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    assert "attachment;" in resp["Content-Disposition"]
+
+    wb = openpyxl.load_workbook(BytesIO(resp.content))
+    assert wb.sheetnames[:2] == ["Resumo", "Detalhes"]
+    assert "Pedro Mendes" in wb.sheetnames
+    resumo_rows = [[c.value for c in row] for row in wb["Resumo"].iter_rows()]
+    assert resumo_rows[-1] == ["TOTAL", 1]

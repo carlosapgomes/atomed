@@ -1,9 +1,13 @@
 """Endpoints de bootstrap offline (LGPD), busca de pacientes, procedimentos e sync."""
 
+import calendar
+import re
 from datetime import date
+from typing import Literal
 
 from django.db.models import Max, Q, QuerySet
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
+from django.utils import timezone
 from ninja import Router
 from ninja.errors import HttpError
 from ninja.security import SessionAuth
@@ -11,6 +15,11 @@ from ninja.security import SessionAuth
 from apps.accounts.models import User
 from apps.accounts.schemas import OkOut, UserMeOut
 from apps.procedures.models import Patient, ProcedureType
+from apps.procedures.reports import (
+    build_admin_workbook,
+    build_individual_workbook,
+    build_xlsx_response,
+)
 from apps.procedures.schemas import (
     BootstrapOut,
     DoctorOut,
@@ -157,3 +166,73 @@ def delete_procedure_view(request: HttpRequest, procedure_id: int) -> OkOut:
     except ProcedurePermissionError as exc:
         raise HttpError(403, str(exc)) from exc
     return OkOut(ok=True)
+
+
+_MONTH_PARAM_RE = re.compile(r"^(\d{4})-(\d{2})$")
+
+
+def _resolve_report_date_range(
+    month: str | None,
+    start_date: date | None,
+    end_date: date | None,
+) -> tuple[date | None, date | None, str]:
+    if month is not None:
+        if start_date is not None or end_date is not None:
+            raise HttpError(400, "Informe 'month' ou 'start_date'/'end_date', não ambos.")
+        match = _MONTH_PARAM_RE.fullmatch(month.strip())
+        if match is None:
+            raise HttpError(400, "Parâmetro 'month' inválido. Use o formato YYYY-MM.")
+        year = int(match.group(1))
+        month_num = int(match.group(2))
+        if not 1 <= month_num <= 12:
+            raise HttpError(400, "Parâmetro 'month' inválido. Use o formato YYYY-MM.")
+        last_day = calendar.monthrange(year, month_num)[1]
+        return (
+            date(year, month_num, 1),
+            date(year, month_num, last_day),
+            f"{year:04d}-{month_num:02d}",
+        )
+
+    if start_date is not None and end_date is not None and end_date < start_date:
+        raise HttpError(400, "A data final não pode ser anterior à data inicial.")
+
+    if start_date is not None and end_date is not None:
+        label = f"{start_date.isoformat()}_a_{end_date.isoformat()}"
+    elif start_date is not None:
+        label = f"desde_{start_date.isoformat()}"
+    elif end_date is not None:
+        label = f"ate_{end_date.isoformat()}"
+    else:
+        label = timezone.localdate().strftime("%Y-%m")
+    return start_date, end_date, label
+
+
+@router.get("/reports/procedures.xlsx", auth=session_auth)
+def export_procedures_xlsx_view(
+    request: HttpRequest,
+    month: str | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    scope: Literal["mine", "all"] = "mine",
+) -> HttpResponse:
+    """Exporta procedimentos em .xlsx individual (mine) ou gerencial (all para staff)."""
+    user = _require_authenticated_user(request)
+    if scope == "all" and not user.is_staff:
+        raise HttpError(403, "Apenas administradores podem exportar o relatório gerencial.")
+
+    resolved_start, resolved_end, period_label = _resolve_report_date_range(
+        month, start_date, end_date
+    )
+    qs = list_procedures_for_user(user, start_date=resolved_start, end_date=resolved_end)
+    if scope == "mine" and user.is_staff:
+        qs = qs.filter(Q(surgeon=user) | Q(created_by=user))
+    procedures = qs.order_by("procedure_start_datetime", "id")
+
+    if scope == "all":
+        workbook = build_admin_workbook(procedures)
+        filename = f"atomed-gerencial-{period_label}.xlsx"
+    else:
+        workbook = build_individual_workbook(procedures)
+        filename = f"atomed-procedimentos-{period_label}.xlsx"
+
+    return build_xlsx_response(workbook, filename)
