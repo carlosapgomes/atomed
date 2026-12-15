@@ -6,5 +6,5 @@
   Contract: slices/slice-001-frontend-scaffold-pwa-theme-dexie.md
 - [x] S2 — Autenticação resiliente offline, bootstrap LGPD, fila Outbox e motor de sincronização multi-gatilho
   Contract: slices/slice-002-auth-bootstrap-outbox-sync-engine.md
-- [ ] S3 — Interface clínica mobile-first: formulário rápido, autocomplete de pacientes, lista unificada e edição retroativa
+- [x] S3 — Interface clínica mobile-first: formulário rápido, autocomplete de pacientes, lista unificada e edição retroativa
   Contract: slices/slice-003-procedures-ui-form-list-retroactive-edit.md
