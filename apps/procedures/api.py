@@ -1,5 +1,7 @@
 """Endpoints de bootstrap offline (LGPD), busca de pacientes, procedimentos e sync."""
 
+from __future__ import annotations
+
 import calendar
 import re
 from datetime import date

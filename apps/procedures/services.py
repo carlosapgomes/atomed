@@ -1,5 +1,7 @@
 """Camada de serviços de domínio para procedimentos médicos e sync idempotente."""
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time
