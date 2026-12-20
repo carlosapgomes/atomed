@@ -7,6 +7,7 @@ Sistema institucional médico (PWA Offline-First + Django 5.2 + Django Ninja) pa
 - `AGENTS.md` — stack, invariantes de domínio, workflow OpenSpec e comandos de validação.
 - `PROJECT_CONTEXT.md` — snapshot vivo dos módulos implementados e regras operacionais.
 - `docs/adr/` — decisões arquiteturais (`ADR-0001` a `ADR-0004`).
+- `docs/RUNBOOK.md` — runbook operacional genérico de implantação, upgrade via GHCR, backup e rollback em produção.
 
 ## Stack
 
@@ -88,3 +89,7 @@ docker compose -f docker-compose.prod.yml --profile migrate run --rm \
 # 4. Subida do serviço web
 docker compose -f docker-compose.prod.yml up -d web
 ```
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE) para mais detalhes.
